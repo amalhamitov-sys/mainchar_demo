@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mainchar</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+<!-- Local copy of https://telegram.org/js/telegram-web-app.js: loads even where telegram.org is slow -->
+<script src="demo-boot.js"></script>
+<script src="telegram-web-app.js"></script>
+<link rel="stylesheet" href="demo.css">
+</head>
+<body>
+<div class="demoBar">Это демо: оценки тестовые, нейросеть не подключена. Фото остаются на твоём устройстве.</div>
+<header class="top" id="top" hidden>
+  <button type="button" class="me" id="meBtn" aria-label="Открыть профиль">
+    <span class="ava" id="ava"><img id="avaImg" alt="" hidden><span id="avaTxt"></span><b class="avaScore" id="avaScore" hidden></b></span>
+    <span class="meTxt"><b>Профиль</b><small id="meName"></small></span>
+  </button>
+  <span class="logo">MAINCHAR</span>
+  <button type="button" class="pill" id="attPill" aria-label="Попытки">⚡ <b id="attN">0</b></button>
+</header>
+
+<main>
+  <button type="button" class="back" id="backBtn" hidden>← Назад</button>
+
+  <section id="v-load" class="view center"><div class="spin" aria-label="Загрузка"></div></section>
+
+  <section id="v-error" class="view center" hidden>
+    <h1>Открой через Telegram</h1>
+    <p class="mut" id="errText">Mainchar работает внутри Telegram. Открой бота и нажми «Открыть Mainchar».</p>
+  </section>
+
+  <section id="v-onb" class="view" hidden>
+    <div class="hello">
+      <span class="ava big" id="onbAva"><img alt="" hidden><span></span></span>
+      <div><small class="mut">Вход через Telegram</small><b id="onbName"></b><small class="mut" id="onbUser"></small></div>
+    </div>
+    <h1>Твоя карточка главного героя</h1>
+    <p class="lead">Загрузи фото, и нейросеть оценит Looks, Aura, Swag и Rizz. Получится игровая карточка с редкостью, которую можно поставить на аватарку и выложить в сторис.</p>
+    <form id="onbForm" class="panel">
+      <label class="fld">Год рождения
+        <select id="byear" required><option value="">Выбери год</option></select>
+      </label>
+      <label class="check"><input type="checkbox" id="agree" required><span>Загружаю только свои фото и согласен с <a href="#" id="termsLink">правилами</a></span></label>
+      <button class="btn primary" type="submit">Начать</button>
+    </form>
+  </section>
+
+  <section id="v-young" class="view center" hidden>
+    <h1>Пока рано</h1>
+    <p class="mut">Mainchar доступен с <span class="minAge">13</span> лет. Возвращайся, когда подрастёшь.</p>
+  </section>
+
+  <section id="v-home" class="view" hidden>
+    <div class="stage" id="homeStage">
+      <canvas id="mainCard" class="card" hidden></canvas>
+      <div id="emptyCard" class="card empty"><div><span class="q">?</span><p>Здесь будет твоя карточка</p></div></div>
+    </div>
+    <button type="button" class="btn primary big" id="makeBtn">Сделать карточку</button>
+    <p class="hint">Лучше всего фото по пояс или в полный рост: лицо хорошо видно, без фильтров, на интересном фоне. Каждое фото тратит одну попытку.</p>
+    <div class="panel att">
+      <div><b id="attText">Осталось 0 попыток</b><small>За каждого друга, который сделает карточку, +1</small></div>
+      <div class="row">
+        <button type="button" class="btn" id="friendsBtn">Позвать друга</button>
+        <button type="button" class="btn gold" id="shopBtn">Купить</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-scan" class="view" hidden>
+    <div class="scan"><img id="scanImg" alt="Твоё фото"><i class="line"></i></div>
+    <p class="status" id="scanStatus">Сканирую фото…</p>
+    <p class="hint center">Обычно это занимает 10–30 секунд. Не закрывай приложение.</p>
+  </section>
+
+  <section id="v-reject" class="view" hidden>
+    <h1>Фото не подошло</h1>
+    <p class="lead" id="rejReason"></p>
+    <p class="mut" id="rejCost"></p>
+    <div class="panel tips">
+      <b>Какое фото подойдёт</b>
+      <ul><li>Только ты или ты явно в центре кадра</li><li>Лицо хорошо видно, без маски и сильных фильтров</li><li>Ты в одежде, без откровенных кадров</li><li>Настоящее фото, не скриншот и не рисунок</li></ul>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn primary" id="rejAgain">Выбрать другое фото</button>
+      <button type="button" class="btn" id="rejHome">На главную</button>
+    </div>
+  </section>
+
+  <section id="v-result" class="view" hidden>
+    <div class="stage" id="resStage"><canvas id="resCard" class="card"></canvas></div>
+    <div id="resFacts"></div>
+    <div class="actions">
+      <button type="button" class="btn primary" id="storyBtn">Выложить в сторис</button>
+      <button type="button" class="btn gold" id="mainBtn">Сделать главной</button>
+      <button type="button" class="btn" id="saveBtn">Сохранить карточку</button>
+      <button type="button" class="btn" id="againBtn">Ещё попытка</button>
+    </div>
+  </section>
+
+  <section id="v-profile" class="view" hidden>
+    <div class="prof">
+      <span class="ava huge" id="profAva"><img alt="" hidden><span></span><b class="avaScore" hidden></b></span>
+      <div>
+        <b class="pname" id="profName"></b>
+        <small class="mut" id="profUser"></small>
+        <small class="pno" id="profNo"></small>
+      </div>
+    </div>
+    <div id="profMain" hidden>
+      <h2>Главная карточка</h2>
+      <div class="stage small" id="profStage"><canvas id="profCard" class="card"></canvas></div>
+      <div class="row">
+        <button type="button" class="btn gold" id="avaBtn">Картинка для аватарки</button>
+        <button type="button" class="btn" id="profStory">В сторис</button>
+      </div>
+      <p class="hint">Главная карточка видна у тебя в профиле, её балл и цвет редкости стоят на твоей аватарке в приложении. Картинку для аватарки можно поставить на аватарку в Telegram.</p>
+    </div>
+    <h2 id="gridTitle">Мои карточки</h2>
+    <p class="hint" id="gridEmpty">Здесь будут все твои карточки. Нажми на любую, чтобы открыть её или сделать главной.</p>
+    <div class="cgrid" id="grid"></div>
+
+    <h2>Настройки</h2>
+    <div class="panel">
+      <label class="fld">Имя на карточке
+        <div class="row"><input id="cardName" maxlength="24" autocomplete="off"><button type="button" class="btn" id="saveName">Сохранить</button></div>
+      </label>
+    </div>
+    <div class="panel shop" id="shop">
+      <div><b id="packTitle">10 попыток</b><small>Оплата звёздами Telegram</small></div>
+      <button type="button" class="btn gold" id="buyBtn">100 ⭐</button>
+    </div>
+    <p class="hint" id="buyStarsWrap" hidden>Нет звёзд? <a href="#" id="buyStars">Купить звёзды по СБП</a></p>
+    <div class="panel links">
+      <a href="#" id="friendsLink">Позвать друзей</a>
+      <a href="#" id="termsLink2">Правила</a>
+      <a href="#" id="supportLink">Поддержка по оплате</a>
+      <a href="#" id="deleteLink" class="danger">Удалить мои данные</a>
+    </div>
+  </section>
+
+  <section id="v-friends" class="view" hidden>
+    <h1>Позови друзей</h1>
+    <p class="lead">За каждого друга, который придёт по твоей ссылке и сделает свою первую карточку, ты получишь <b>+<span id="refBonus">1</span> попытку</b>.</p>
+    <div class="panel">
+      <div class="link" id="refLink"></div>
+      <div class="row">
+        <button type="button" class="btn primary" id="shareRef">Отправить другу</button>
+        <button type="button" class="btn" id="copyRef">Скопировать</button>
+      </div>
+    </div>
+    <div class="stats2">
+      <div><b id="invited">0</b><small>пришли по ссылке</small></div>
+      <div><b id="credited">0</b><small>сделали карточку</small></div>
+    </div>
+  </section>
+
+  <section id="v-terms" class="view" hidden>
+    <h1>Правила</h1>
+    <ol class="terms">
+      <li>Mainchar делает из твоего фото игровую карточку. Оценку ставит нейросеть, это развлечение, а не мнение о тебе как о человеке.</li>
+      <li>Загружай только свои фото. Пользоваться Mainchar можно с <span class="minAge">13</span> лет.</li>
+      <li>Откровенные фото, чужие фото и фото детей не принимаем.</li>
+      <li>Каждое фото тратит одну попытку, даже если оно не подошло для карточки. Если попытка не сработала из-за нашего сбоя, мы возвращаем её автоматически.</li>
+      <li>Попытки покупаются за звёзды Telegram. Использованные попытки не возвращаются.</li>
+      <li>Фото хранятся, чтобы показывать твои карточки. Удалить всё можно в профиле.</li>
+    </ol>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
+<input type="file" id="file" accept="image/*" hidden>
+<script type="module" src="demo.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
